@@ -9,41 +9,51 @@ const MENU_VIEWS = {
   ABOUT: { cameraPos: [-0.2, -2.0, 0.5], targetPos: [-0.2, -2, 0] },
   CONTACT: { cameraPos: [0, -2.5, 2], targetPos: [1, -2.5, 2] },
   WORKS: { cameraPos: [-0.2, -2.0, 0.5], targetPos: [-0.2, -2, 0] },
-  SKILLS: { cameraPos: [-0.2, -2.0, 0.5], targetPos: [-0.2, -2, 0]}
+  SKILLS: { cameraPos: [-0.2, -2.0, 0.5], targetPos: [-0.2, -2, 0] }
 }
 
-function CameraController({ activeMenu, controlsRef }) {
+function CameraController({ activeMenu, controlsRef, setIsMoving }) {
   const isAutoMovingRef = useRef(false)
   const lastMenuRef = useRef(activeMenu)
 
   useEffect(() => {
     if (activeMenu !== lastMenuRef.current) {
       isAutoMovingRef.current = true
+      setIsMoving(true) // 🔥 Báo cho App biết camera bắt đầu di chuyển để khóa màn hình
       lastMenuRef.current = activeMenu
     }
-  }, [activeMenu])
+  }, [activeMenu, setIsMoving])
 
   useFrame((state) => {
     if (!isAutoMovingRef.current) return
     const view = MENU_VIEWS[activeMenu] || MENU_VIEWS.DEFAULT
     const targetViewPos = new THREE.Vector3(...view.cameraPos)
+
+    // Camera di chuyển tịnh tiến đến mục tiêu
     state.camera.position.lerp(targetViewPos, 0.05)
+
     if (controlsRef.current) {
       const currentTarget = controlsRef.current.target
       currentTarget.lerp(new THREE.Vector3(...view.targetPos), 0.05)
       controlsRef.current.update()
     }
+
+    // Khi khoảng cách đến đích siêu nhỏ (đã đến nơi)
     if (state.camera.position.distanceTo(targetViewPos) < 0.01) {
       isAutoMovingRef.current = false
+      setIsMoving(false) // 🔥 Báo cho App biết camera đã dừng hẳn, mở khóa tương tác
     }
   })
 
   useEffect(() => {
-    const handleStart = () => { isAutoMovingRef.current = false }
+    const handleStart = () => {
+      isAutoMovingRef.current = false
+      setIsMoving(false)
+    }
     const controls = controlsRef.current
     if (controls) controls.addEventListener('start', handleStart)
     return () => { if (controls) controls.removeEventListener('start', handleStart) }
-  }, [controlsRef])
+  }, [controlsRef, setIsMoving])
 
   return null
 }
@@ -54,6 +64,9 @@ function App() {
   const [activeMenu, setActiveMenu] = useState('DEFAULT')
   const controlsRef = useRef()
   const [isPortrait, setIsPortrait] = useState(false)
+
+  // 🔒 STATE QUẢN LÝ KHÓA MÀN HÌNH LÚC XOAY CAMERA
+  const [isMoving, setIsMoving] = useState(false)
 
   useEffect(() => {
     const checkOrientation = () => {
@@ -76,7 +89,23 @@ function App() {
 
   return (
     <div style={{ width: '100vw', height: '100vh', position: 'relative', backgroundColor: '#020205', overflow: 'hidden' }}>
-      
+
+      {/* 🛑 LỚP PHỦ TRONG SUỐT KHÓA CLICK (Chỉ xuất hiện khi camera đang di chuyển) */}
+      {/* 🛑 LỚP PHỦ TRONG SUỐT KHÓA CLICK (Giữ con trỏ chuột bình thường) */}
+      {isMoving && (
+        <div style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          width: '100%',
+          height: '100%',
+          backgroundColor: 'transparent', // Trong suốt hoàn toàn
+          zIndex: 9999,                    // Đè lên trên để chặn click
+          pointerEvents: 'auto',           // Hấp thụ mọi cú click/chạm
+          cursor: 'default'                // 🌟 Trả lại con trỏ chuột mũi tên bình thường cho cậu nè!
+        }} />
+      )}
+
       {/* 🔄 Màn hình chặn bắt xoay ngang trên Mobile */}
       {isPortrait && (
         <div style={{
@@ -111,26 +140,28 @@ function App() {
         </div>
       )}
 
-      {/* Canvas 3D thuần khiết (Đã xóa bỏ hoàn toàn menu nút bấm) */}
-      <Canvas 
-        camera={{ position: [-10, 5.5, 20], fov: 45 }} 
+      {/* Canvas 3D */}
+      <Canvas
+        camera={{ position: [-10, 5.5, 20], fov: 45 }}
         shadows
-        gl={{ 
+        gl={{
           toneMapping: THREE.ACESFilmicToneMapping,
           toneMappingExposure: 1.2,
-          antialias: true 
+          antialias: true
         }}
       >
         <color attach="background" args={['#030308']} />
-        <CameraController activeMenu={activeMenu} controlsRef={controlsRef} />
+
+        {/* Truyền hàm setIsMoving vào controller để điều khiển trạng thái khóa */}
+        <CameraController activeMenu={activeMenu} controlsRef={controlsRef} setIsMoving={setIsMoving} />
+
         <ambientLight intensity={0.01} color="#0a0a20" />
         <directionalLight position={[-5, 10, 5]} intensity={0.3} color="#4d62ad" castShadow />
-        
-        {/* Hệ đèn giả lập rực sáng neon đêm */}
+
         <pointLight position={[0, -3, 1]} intensity={6} color="#ff69b4" distance={15} decay={2} castShadow />
-        <pointLight position={[0, -3, 1]} intensity={18} color="#ff007f" distance={3.5} decay={1} /> 
+        <pointLight position={[0, -3, 1]} intensity={18} color="#ff007f" distance={3.5} decay={1} />
         <pointLight position={[2, -3.5, -1]} intensity={5} color="#00ffff" distance={15} decay={2} castShadow />
-        <pointLight position={[2, -3.5, -1]} intensity={15} color="#00aaff" distance={3.5} decay={1} /> 
+        <pointLight position={[2, -3.5, -1]} intensity={15} color="#00aaff" distance={3.5} decay={1} />
 
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -6, 0]} receiveShadow>
           <planeGeometry args={[100, 100]} />
@@ -138,15 +169,23 @@ function App() {
         </mesh>
 
         <Suspense fallback={null}>
-          <Model 
-            position={[0, -6, 0]} 
-            rotation={[0, Math.PI, 0]} 
-            activeMenu={activeMenu} 
-            onSelectMenu={(menu) => setActiveMenu(menu)} 
+          <Model
+            position={[0, -6, 0]}
+            rotation={[0, Math.PI, 0]}
+            activeMenu={activeMenu}
+            onSelectMenu={(menu) => setActiveMenu(menu)}
           />
         </Suspense>
 
-        <OrbitControls ref={controlsRef} enableZoom={true} maxPolarAngle={Math.PI / 2} minPolarAngle={Math.PI / 6} enablePan={false} />
+        <OrbitControls
+          ref={controlsRef}
+          enableZoom={!isMoving} // 💡 Khóa luôn tính năng dùng ngón tay kéo zoom/xoay của OrbitControls khi cam đang chạy
+          maxPolarAngle={Math.PI / 2}
+          minPolarAngle={Math.PI / 6}
+          enablePan={false}
+         
+          maxDistance={30}
+        />
       </Canvas>
 
     </div>
