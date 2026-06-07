@@ -21,6 +21,18 @@ export function Model({ onSelectMenu, activeMenu: activeMenuFromApp, ...props })
     }
   }, [activeMenuFromApp])
 
+  // 🎨 ĐỊNH NGHĨA BẢNG MÀU ĐỘNG THEO TỪNG MENU (ĐỒNG BỘ NÚT X VÀ KHUNG TỪNG CASE)
+  const COLOR_MAP = {
+    2: '#ff69b4', // ABOUT -> Hồng neon
+    4: '#00ffff', // SKILLS -> Xanh lục bảo / Cyan neon
+    3: '#ffff00', // WORKS  -> Vàng neon
+    1: '#00ff00', // CONTACT -> Xanh lá neon
+    0: '#ff69b4'  // Mặc định dự phòng
+  }
+
+  // Lấy màu hiện tại dựa trên menu đang bật
+  const currentThemeColor = COLOR_MAP[activeMenu] || '#ff69b4'
+
   // 📋 TỌA ĐỘ PHẠM VI CHÍNH XÁC CỦA TOÀN BỘ CÁC NÚT MENU TRÊN CHIẾC BẢNG
   const BOARD_BOUNDS = {
     xMin: -8.4,
@@ -33,13 +45,11 @@ export function Model({ onSelectMenu, activeMenu: activeMenuFromApp, ...props })
 
   // 📋 HÀM XỬ LÝ CLICK CHUẨN
   const handleRoomClick = (e) => {
-    // Chặn không cho sự kiện ăn xuyên ra các mesh decor phía sau
     e.stopPropagation()
 
     const { x, y, z } = e.point
     console.log(`📍 Click cụ thể tại: X: ${x.toFixed(2)} | Y: ${y.toFixed(2)} | Z: ${z.toFixed(2)}`)
 
-    // KIỂM TRA XEM CÓ BẤM TRÚNG VÙNG CHỨA CÁC MENU KHÔNG
     const isInsideBoard =
       x >= BOARD_BOUNDS.xMin && x <= BOARD_BOUNDS.xMax &&
       y >= BOARD_BOUNDS.yMin && y <= BOARD_BOUNDS.yMax &&
@@ -47,7 +57,6 @@ export function Model({ onSelectMenu, activeMenu: activeMenuFromApp, ...props })
 
     if (!isInsideBoard) return
 
-    // PHÂN CHIA MENU CHÍNH XÁC THEO CÁC TẦNG TRỤC Y
     let selectedMenu = 0
 
     if (y > 0.0) {
@@ -68,7 +77,6 @@ export function Model({ onSelectMenu, activeMenu: activeMenuFromApp, ...props })
     }
   }
 
-  // 🔥 SỬA TẠI ĐÂY: Chặn cả sự kiện gốc của DOM lẫn Three.js
   const handleCloseScreen = (e) => {
     if (e) {
       if (typeof e.stopPropagation === 'function') e.stopPropagation();
@@ -81,18 +89,18 @@ export function Model({ onSelectMenu, activeMenu: activeMenuFromApp, ...props })
   }
 
   useEffect(() => {
-    document.body.style.cursor = boardHovered ? 'pointer' : 'auto'
+    document.body.style.cursor = boardHovered ? 'DEFAULT' : 'auto'
     return () => { document.body.style.cursor = 'auto' }
   }, [boardHovered])
 
-  // 💻 NỘI DUNG TỪNG MENU
+  // 💻 NỘI DUNG TỪNG MENU (Đã thêm paddingRight để né đè nút X)
   const renderScreenContent = () => {
     switch (activeMenu) {
       case 2: // ABOUT
         return (
           <>
-            <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '2px solid #ff69b4', paddingBottom: '10px', marginBottom: '15px' }}>
-              <h2 style={{ margin: 0, color: '#ff69b4', fontSize: '24px', letterSpacing: '2px' }}>🖥️ SYSTEM_INFO // ABOUT_ME</h2>
+            <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: `2px solid ${COLOR_MAP[2]}`, paddingBottom: '10px', marginBottom: '15px', paddingRight: '60px' }}>
+              <h2 style={{ margin: 0, color: COLOR_MAP[2], fontSize: '24px', letterSpacing: '2px' }}>🖥️ SYSTEM_INFO // ABOUT_ME</h2>
             </div>
             <div style={{ fontSize: '12px', lineHeight: '1.8', color: '#e0e0e0' }}>
               <div style={{ paddingLeft: '15px', margin: '5px 0' }}>
@@ -107,8 +115,8 @@ export function Model({ onSelectMenu, activeMenu: activeMenuFromApp, ...props })
       case 4: // SKILLS
         return (
           <>
-            <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '2px solid #00ffff', paddingBottom: '10px', marginBottom: '15px' }}>
-              <h2 style={{ margin: 0, color: '#00ffff', fontSize: '24px', letterSpacing: '2px' }}>⚡ CORE_MODULES // SKILLS</h2>
+            <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: `2px solid ${COLOR_MAP[4]}`, paddingBottom: '10px', marginBottom: '15px', paddingRight: '60px' }}>
+              <h2 style={{ margin: 0, color: COLOR_MAP[4], fontSize: '24px', letterSpacing: '2px' }}>⚡ CORE_MODULES // SKILLS</h2>
             </div>
             <div style={{ fontSize: '12px', lineHeight: '1.8', color: '#e0e0e0' }}>
               <ul style={{ listStyleType: '"[✓] "', paddingLeft: '15px', margin: '5px 0', color: '#e0e0e0' }}>
@@ -124,8 +132,8 @@ export function Model({ onSelectMenu, activeMenu: activeMenuFromApp, ...props })
       case 3: // WORKS
         return (
           <>
-            <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '2px solid #ffff00', paddingBottom: '10px', marginBottom: '15px' }}>
-              <h2 style={{ margin: 0, color: '#ffff00', fontSize: '24px', letterSpacing: '2px' }}>📂 REPOSITORIES // WORKS</h2>
+            <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: `2px solid ${COLOR_MAP[3]}`, paddingBottom: '10px', marginBottom: '15px', paddingRight: '60px' }}>
+              <h2 style={{ margin: 0, color: COLOR_MAP[3], fontSize: '24px', letterSpacing: '2px' }}>📂 REPOSITORIES // WORKS</h2>
             </div>
             <div style={{ fontSize: '12px', lineHeight: '1.8', color: '#e0e0e0' }}>
               <div style={{ paddingLeft: '15px', color: '#ffeb3b' }}>
@@ -137,9 +145,9 @@ export function Model({ onSelectMenu, activeMenu: activeMenuFromApp, ...props })
                   <li><strong>Repository:</strong> <a href="https://github.com/smonster12710-create/DoANBE2" target="_blank" rel="noreferrer" style={{ color: '#00ffff', textDecoration: 'underline' }}>github.com/smonster12710-create/DoANBE2</a></li>
                 </ul>
 
-                <p style={{ margin: '15px 0 5px 0', color: '#a0a0a0' }}>&gt; [KINH NGHIỆM KHÁC] Hỗ trợ kho Acecook (BeeChain) (06/2025 - 09/2025)</p>
+                <p style={{ margin: '12px 0 5px 0', color: '#a0a0a0' }}>&gt; [KINH NGHIỆM KHÁC] Hỗ trợ kho Acecook (BeeChain) (06/2025 - 09/2025)</p>
                 <ul style={{ listStyleType: '"- "', paddingLeft: '20px', margin: '5px 0', color: '#a0a0a0' }}>
-                  <li>Hỗ trợ xuất nhập kho, sắp xếp, kiểm tra và đóng gói hàng hóa. Rèn luyện năng suất và quản lý công việc đúng hạn.</li>
+                  <li>Hỗ trợ xuất nhập kho, sắp xếp, kiểm tra and đóng gói hàng hóa. Rèn luyện năng suất và quản lý công việc đúng hạn.</li>
                 </ul>
               </div>
             </div>
@@ -148,8 +156,8 @@ export function Model({ onSelectMenu, activeMenu: activeMenuFromApp, ...props })
       case 1: // CONTACT
         return (
           <>
-            <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '2px solid #00ff00', paddingBottom: '10px', marginBottom: '15px' }}>
-              <h2 style={{ margin: 0, color: '#00ff00', fontSize: '24px', letterSpacing: '2px' }}>📞 CONNECTION // CONTACT</h2>
+            <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: `2px solid ${COLOR_MAP[1]}`, paddingBottom: '10px', marginBottom: '15px', paddingRight: '60px' }}>
+              <h2 style={{ margin: 0, color: COLOR_MAP[1], fontSize: '24px', letterSpacing: '2px' }}>📞 CONNECTION // CONTACT</h2>
             </div>
             <div style={{ fontSize: '14px', lineHeight: '1.8', color: '#e0e0e0' }}>
               <div style={{ paddingLeft: '15px', margin: '5px 0' }}>
@@ -309,13 +317,13 @@ export function Model({ onSelectMenu, activeMenu: activeMenuFromApp, ...props })
         <mesh name="Object_402" geometry={nodes.Object_402.geometry} material={materials['SVGMat.017_16']} position={[-3.188, 4.871, -1.289]} rotation={[-Math.PI / 2, -0.424, 1.557]} scale={0.202} />
 
         {/* 💻 MESH MÀN HÌNH CHÍNH PC */}
-        <mesh 
-          name="Object_405" 
-          geometry={nodes.Object_405.geometry} 
-          material={materials.Material_63} 
-          position={[0.484, 3.999, 2.534]} 
-          rotation={[Math.PI / 2, 0, Math.PI]} 
-          scale={[1.795, 1.551, 0.825]} 
+        <mesh
+          name="Object_405"
+          geometry={nodes.Object_405.geometry}
+          material={materials.Material_63}
+          position={[0.484, 3.999, 2.534]}
+          rotation={[Math.PI / 2, 0, Math.PI]}
+          scale={[1.795, 1.551, 0.825]}
         />
 
         <mesh name="Object_433" geometry={nodes.Object_433.geometry} material={materials['SVGMat.017_17']} position={[3.088, 1.029, -0.233]} scale={1.186} />
@@ -339,43 +347,55 @@ export function Model({ onSelectMenu, activeMenu: activeMenuFromApp, ...props })
             rotation={activeMenu === 1 ? [-0.3, 0, 0] : [0, 0, 0]}
             distanceFactor={activeMenu === 1 ? 0.8 : 1.5}
           >
-            <div 
-              className="pc-screen-container" 
+            <div
+              className="pc-screen-container"
               onPointerDown={(e) => e.stopPropagation()}
               style={{
                 position: 'relative',
                 width: activeMenu === 1 ? '600px' : '680px',
                 height: activeMenu === 1 ? '320px' : '340px',
                 background: 'rgba(10, 10, 15, 0.95)',
-                color: '#00ffff',
+                color: '#e0e0e0', // Đặt chữ màu xám sáng mặc định
                 fontFamily: '"Segoe UI", Roboto, Helvetica, Arial, sans-serif',
                 padding: activeMenu === 1 ? '20px' : '25px',
                 boxSizing: 'border-box',
                 borderRadius: '4px',
-                border: '2px solid #ff69b4',
-                boxShadow: '0 0 20px rgba(255, 105, 180, 0.4)',
+                border: `2px solid ${currentThemeColor}`, // 🔥 Viền container đổi màu theo Case
+                boxShadow: `0 0 20px ${currentThemeColor}66`, // 🔥 Shadow viền đổi màu động (66 là 40% alpha)
                 overflowY: 'auto'
               }}
             >
-              {/* 🔥 ĐỔI SỰ KIỆN TỪ onClick THÀNH onPointerDown VÀ NẠP HÀM SỬA ĐỔI */}
+              {/* ❌ NÚT BẤM ĐÓNG [X] - ĐỒNG BỘ MÀU THEO CASE MENU */}
               <button
                 onPointerDown={handleCloseScreen}
                 style={{
                   position: 'absolute',
-                  top: '10px',
-                  right: '15px',
+                  top: '26px',
+                  right: '20px',
                   background: 'transparent',
                   border: 'none',
-                  color: '#ff69b4',
+                  color: currentThemeColor, // 🔥 Chữ [X] đổi màu động theo Case
                   fontFamily: 'monospace',
-                  fontSize: '18px',
+                  fontSize: '20px',
                   fontWeight: 'bold',
-                  cursor: 'pointer',
+                  cursor: 'default',
                   padding: '5px 10px',
                   transition: 'all 0.2s ease',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  lineHeight: 1,
+                  zIndex: 10
                 }}
-                onMouseEnter={(e) => { e.target.style.color = '#ffffff'; e.target.style.textShadow = '0 0 8px #ff69b4' }}
-                onMouseLeave={(e) => { e.target.style.color = '#ff69b4'; e.target.style.textShadow = 'none' }}
+                // 🔥 Khi hover: Đổi sang màu Trắng và tạo bóng Shadow dựa trên màu của Case đó luôn!
+                onMouseEnter={(e) => { 
+                  e.target.style.color = '#ffffff'; 
+                  e.target.style.textShadow = `0 0 8px ${currentThemeColor}`; 
+                }}
+                onMouseLeave={(e) => { 
+                  e.target.style.color = currentThemeColor; 
+                  e.target.style.textShadow = 'none'; 
+                }}
               >
                 [X]
               </button>
